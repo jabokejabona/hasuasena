@@ -56,11 +56,11 @@ for(let s=0;s<4;s++){let x=s*LEN+470,i=0;while(x<s*LEN+LEN-130){
 const k=i%3==2?'tyre':(i+s)%2?'barrier':'cone';
 obs.push({x,k,w:k=='barrier'?52:38,h:k=='barrier'?62:k=='tyre'?42:50,v:k=='tyre'?55+s*22:s==3&&k=='cone'?45:0,done:0});
 const gap=335-s*22+(i*67%80);
-items.push({x:x+gap*.5,k:(i+s)%2?'file':'bag',y:i%3==1?90:0,got:0});x+=gap;i++}}}
-function reset(){p={x:60,y:0,vy:0,inv:0};cam=0;stg=0;score=0;lives=3;t=0;far=60;cleared=0;tw=0;hist=[];bags=0;files=0;keys.left=keys.right=0;makeObs();banner=2.2}
+items.push({x:x+gap*.5,k:(i+s)%2?'file':'bag',y:i%3==1?90:0,got:0});x+=gap;i++}}obs=obs.filter(o=>o.k!="tyre")}
+function reset(){p={x:60,y:0,vy:0,inv:0};cam=0;stg=0;score=0;lives=5;t=0;far=60;cleared=0;tw=0;hist=[];bags=0;files=0;keys.left=keys.right=0;makeObs();banner=2.2}
 function start(){reset();state='play';$('screen').hidden=true}
 function show(html){$('card').innerHTML=html;$('screen').hidden=false}
-function menu(){reset();state='menu';show(`<img src="${IMG}" alt="কার্টুন চরিত্র"><h1>আসবে আসবে,<br>আসবে না!</h1><p>বাধা টপকান, ব্যাগ-ফাইল গুছিয়ে সীমান্তে পৌঁছান। লাইফ মাত্র ৩টি!</p><p>কিবোর্ড: ← → চলুন, Space / ↑ লাফ<br>মোবাইল: নিচের বোতাম</p><button class="main" onclick="start()">খেলা শুরু</button><small>ব্যঙ্গাত্মক কাল্পনিক গেম${top0?' • সেরা স্কোর: '+bn(top0):''}</small>`)}
+function menu(){reset();state='menu';show(`<img src="${IMG}" alt="কার্টুন চরিত্র"><h1>আসবে আসবে,<br>আসবে না!</h1><p>বাধা টপকান, ব্যাগ-ফাইল গুছিয়ে সীমান্তে পৌঁছান। লাইফ ৫টি!</p><p>কিবোর্ড: ← → চলুন, Space / ↑ লাফ<br>মোবাইল: নিচের বোতাম</p><button class="main" onclick="start()">খেলা শুরু</button><small>ব্যঙ্গাত্মক কাল্পনিক গেম${top0?' • সেরা স্কোর: '+bn(top0):''}</small>`)}
 function finish(win){state='over';if(score>top0){top0=Math.floor(score);try{localStorage.setItem('asbe_best',top0)}catch(e){}}
 show(`<img src="${IMG}" alt=""><h1>আবারও দেশে ফেরা হলো না!</h1><p>${win?'বাংলাদেশের গেটে লাঠি দেখে উল্টো দৌড়!':'পথের বাধাতেই যাত্রা বাতিল!'}</p><p><b>স্কোর: ${bn(score)}</b> • দূরত্ব: ${bn(far/10)} মি<br>ব্যাগ: ${bn(bags)} • ফাইল: ${bn(files)}<br>সেরা স্কোর: ${bn(top0)}</p><button class="main" onclick="start()">আবার চেষ্টা</button>`)}
 function jump(){if(state=='play'&&p.y==0)p.vy=640}
@@ -112,7 +112,7 @@ else{box(x-18,y-28,36,28,'#fff');box(x-15,y-34,33,26,'#f2d479');text('ফাই�
 function guards(){const running=state=='play'?keys.left!=keys.right:state=='twist'&&(tw<1.8||tw>5.4);
 for(let i=4;i>=0;i--){const x=p.x-46-i*(state=='twist'?22:27),j=hist[(i+1)*5]||0,y=GY-j,
 s=running&&!j?Math.sin(performance.now()/75+i*1.9)*7:0,ink='#1f2933',navy='#2c3e66',shake=state=='twist'&&tw>1.9&&tw<5.4?Math.sin(performance.now()/30+i)*1.5:0;
-g.save();g.translate(x+shake,y);g.lineCap=g.lineJoin='round';
+g.save();g.translate(x+shake,y);g.scale(.78,.78);g.lineCap=g.lineJoin='round';
 line(ink,7,-5,-24,-6+s,-2);line(ink,7,5,-24,6-s,-2);
 box(-11,-52,22,30,navy,6);box(-11,-31,22,5,ink,1);box(2,-46,5,5,'#f2c94c',1);
 line(ink,7,-8,-46,-14-s/2,-30);line(ink,7,8,-46,14+s/2,-30);
