@@ -42,43 +42,71 @@ const IMG="data:image/webp;base64,UklGRj7HAABXRUJQVlA4WAoAAAAQAAAAPQEAjwEAQUxQSL
 const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
 const face=new Image();face.src=IMG;
 const bn=n=>String(Math.floor(n)).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
-const LEN=1700,END=LEN*4,GATE=END+120,FONT=' "Hind Siliguri","Noto Sans Bengali",sans-serif';
+const LEN=1700,END=LEN*4,GATE=END+120,BD=GATE+205,FONT=' "Hind Siliguri","Noto Sans Bengali",sans-serif';
 const STAGES=[['২৫ ডিসেম্বর','“আসছি” ঘোষণা!','#e8f1f4'],['২৬ ডিসেম্বর','ব্যাগ গোছানো চলছে','#f3eee2'],['২৭ ডিসেম্বর','সীমান্ত আর দূরে নয়','#f4e8e2'],['২৮ ডিসেম্বর','আজই সেই দিন?','#e9e7f2']];
-let W,H,S,GY,state='menu',p,obs,cam,stg,score,best,lives,t,banner,far,cleared,tw,last=0;
+let W,H,S,GY,state='menu',p,obs,cam,stg,score,best,lives,t,banner,far,cleared,tw,last=0,items,fx,bags=0,files=0;
 const keys={left:0,right:0};
 let top0=0;try{top0=+localStorage.getItem('asbe_best')||0}catch(e){}
 
 function resize(){const r=$('stage').getBoundingClientRect(),d=devicePixelRatio||1;
 S=Math.min(r.width/440,r.height/340);W=r.width/S;H=r.height/S;GY=H-Math.max(60,H*.18);
 cv.width=r.width*d;cv.height=r.height*d;g.setTransform(S*d,0,0,S*d,0,0)}
-function makeObs(){obs=[];const types=['cone','bag','file','barrier'];
-for(let s=0;s<4;s++){let x=s*LEN+520,i=s;while(x<s*LEN+LEN-180){const k=types[i++%4];
-obs.push({x,k,w:k=='barrier'?50:36,h:k=='barrier'?48:k=='file'?30:40,v:s>1&&k=='bag'?35:0,done:0});x+=430-s*30+(i*67%90)}}}
-function reset(){p={x:60,y:0,vy:0,inv:0};cam=0;stg=0;score=0;lives=5;t=0;far=60;cleared=0;tw=0;keys.left=keys.right=0;makeObs();banner=2.2}
+function makeObs(){obs=[];items=[];fx=[];
+for(let s=0;s<4;s++){let x=s*LEN+470,i=0;while(x<s*LEN+LEN-130){
+const k=i%3==2?'tyre':(i+s)%2?'barrier':'cone';
+obs.push({x,k,w:k=='barrier'?52:38,h:k=='barrier'?62:k=='tyre'?42:50,v:k=='tyre'?55+s*22:s==3&&k=='cone'?45:0,done:0});
+const gap=335-s*22+(i*67%80);
+items.push({x:x+gap*.5,k:(i+s)%2?'file':'bag',y:i%3==1?90:0,got:0});x+=gap;i++}}}
+function reset(){p={x:60,y:0,vy:0,inv:0};cam=0;stg=0;score=0;lives=3;t=0;far=60;cleared=0;tw=0;bags=0;files=0;keys.left=keys.right=0;makeObs();banner=2.2}
 function start(){reset();state='play';$('screen').hidden=true}
 function show(html){$('card').innerHTML=html;$('screen').hidden=false}
-function menu(){reset();state='menu';show(`<img src="${IMG}" alt="কার্টুন চরিত্র"><h1>আসবে আসবে,<br>আসবে না!</h1><p>বাধা টপকে সীমান্তে পৌঁছান — ২৫ থেকে ২৮ তারিখ।</p><p>কিবোর্ড: ← → চলুন, Space / ↑ লাফ<br>মোবাইল: নিচের বোতাম</p><button class="main" onclick="start()">খেলা শুরু</button><small>ব্যঙ্গাত্মক কাল্পনিক গেম${top0?' • সেরা স্কোর: '+bn(top0):''}</small>`)}
+function menu(){reset();state='menu';show(`<img src="${IMG}" alt="কার্টুন চরিত্র"><h1>আসবে আসবে,<br>আসবে না!</h1><p>বাধা টপকান, ব্যাগ-ফাইল গুছিয়ে সীমান্তে পৌঁছান। লাইফ মাত্র ৩টি!</p><p>কিবোর্ড: ← → চলুন, Space / ↑ লাফ<br>মোবাইল: নিচের বোতাম</p><button class="main" onclick="start()">খেলা শুরু</button><small>ব্যঙ্গাত্মক কাল্পনিক গেম${top0?' • সেরা স্কোর: '+bn(top0):''}</small>`)}
 function finish(win){state='over';if(score>top0){top0=Math.floor(score);try{localStorage.setItem('asbe_best',top0)}catch(e){}}
-show(`<img src="${IMG}" alt=""><h1>আবারও দেশে ফেরা হলো না!</h1><p>${win?'গেট পর্যন্ত এসেও ইউ-টার্ন! পরের তারিখের অপেক্ষা…':'পথের বাধাতেই যাত্রা বাতিল!'}</p><p><b>স্কোর: ${bn(score)}</b> • দূরত্ব: ${bn(far/10)} মি<br>সেরা স্কোর: ${bn(top0)}</p><button class="main" onclick="start()">আবার চেষ্টা</button>`)}
+show(`<img src="${IMG}" alt=""><h1>আবারও দেশে ফেরা হলো না!</h1><p>${win?'বাংলাদেশের গেটে লাঠি দেখে উল্টো দৌড়!':'পথের বাধাতেই যাত্রা বাতিল!'}</p><p><b>স্কোর: ${bn(score)}</b> • দূরত্ব: ${bn(far/10)} মি<br>ব্যাগ: ${bn(bags)} • ফাইল: ${bn(files)}<br>সেরা স্কোর: ${bn(top0)}</p><button class="main" onclick="start()">আবার চেষ্টা</button>`)}
 function jump(){if(state=='play'&&p.y==0)p.vy=640}
 
 function update(dt){
 if(state=='play'){t+=dt;banner-=dt;p.inv-=dt;
-const dir=keys.right-keys.left;p.x=Math.max(30,p.x+dir*230*dt);
+const dir=keys.right-keys.left;p.x=Math.max(30,p.x+dir*(230+stg*8)*dt);
 p.vy-=1700*dt;p.y+=p.vy*dt;if(p.y<=0){p.y=0;p.vy=0}
 if(p.x>far){score+=(p.x-far)/10;far=p.x}
 for(const o of obs){if(o.v&&Math.abs(o.x-p.x)<W)o.x-=o.v*dt;
 if(p.inv<=0&&Math.abs(o.x-p.x)<o.w/2+22&&p.y<o.h-6){lives--;p.inv=1.4;score=Math.max(0,score-20);o.done=1;p.x=Math.max(30,p.x-70);p.vy=300;if(!lives)return finish(false)}
 if(!o.done&&p.x>o.x+o.w/2+24){o.done=1;score+=25;cleared++}}
+for(const c of items)if(!c.got&&Math.abs(c.x-p.x)<42&&p.y<c.y+40&&p.y+120>c.y){c.got=1;score+=50;
+if(c.k=='bag')bags++;else files++;fx.push({y:c.y+18,x:c.x,a:0,k:c.k})}
 const s=Math.min(3,Math.floor(p.x/LEN));if(s>stg){stg=s;score+=100;banner=2.2}
 if(p.x>=END){state='twist';tw=0;p.x=END;keys.left=keys.right=0}}
 else if(state=='twist'){tw+=dt;p.vy-=1700*dt;p.y=Math.max(0,p.y+p.vy*dt);
-if(tw>3.6){p.x-=360*dt;if(p.y==0)p.vy=250}
-if(tw>6)finish(true)}
-cam+=(Math.max(0,p.x-W*.32)-cam)*Math.min(1,dt*8)}
+if(tw<1.8)p.x=END+(GATE+105-END)*tw/1.8;
+if(tw>5.4){p.x-=330*dt;if(p.y==0)p.vy=260}
+else if(tw>1.9&&tw<2&&p.y==0)p.vy=330;
+if(tw>7.8)finish(true)}
+for(const f of fx)f.a+=dt;fx=fx.filter(f=>f.a<1);
+const goal=state=='twist'&&tw<5.8?GATE+190-W/2:Math.max(0,p.x-W*.32);
+cam+=(goal-cam)*Math.min(1,dt*(state=='twist'?4:8))}
 
 function box(x,y,w,h,fill,r=4){g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h);g.fillStyle=fill;g.fill();g.lineWidth=2;g.strokeStyle='#1f2933';g.stroke()}
 function text(s,x,y,size,color='#1f2933'){g.font='700 '+size+'px'+FONT;g.textAlign='center';g.textBaseline='middle';g.fillStyle=color;g.fillText(s,x,y)}
+function gate(x,w,name,col,open){box(x,GY-190,14,190,col);box(x+w-14,GY-190,14,190,col);box(x-4,GY-214,w+8,34,'#fff',8);text(name,x+w/2,GY-196,w>120?20:15,col);
+g.save();g.translate(x+14,GY-60);g.rotate(-open*1.45);for(let i=0;i<w-28;i+=14){g.fillStyle=i/14%2?'#fff':'#c0392b';g.fillRect(i,-5,Math.min(14,w-28-i),10)}g.strokeRect(0,-5,w-28,10);g.restore()}
+function line(c,w,...a){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(a[0],a[1]);for(let i=2;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.stroke()}
+function man(x,y,i){const now=performance.now()/1000,a=Math.sin(now*(state=='twist'&&tw>1.6?13:4)+i*1.7)*.45,ink='#1f2933',skin=['#e8b48a','#d99c6c','#c98a5e'][i%3];
+g.save();g.translate(x,y);g.lineCap=g.lineJoin='round';
+line(ink,6,-6,-24,-8,0,-13,0);line(ink,6,6,-24,8,0,13,0);
+box(-11,-52,22,31,['#fff','#cfe3f1','#f4d9a6','#d5e8cf','#eccfd6'][i%5],7);
+line(ink,6,-9,-46,-18,-34,-14,-24);line(skin,3,-9,-46,-18,-34,-14,-24);
+g.save();g.translate(17,-54);g.rotate(a);line(ink,7,0,6,5,-52);line('#b7844f',4,0,6,5,-52);g.restore();
+line(ink,6,9,-46,19,-40,17,-52);line(skin,3,9,-46,19,-40,17,-52);
+g.beginPath();g.arc(0,-63,10,0,7);g.fillStyle=skin;g.fill();g.lineWidth=1.6;g.strokeStyle=ink;g.stroke();
+g.fillStyle=ink;g.fillRect(-5,-64,2.5,2.5);g.fillRect(3,-64,2.5,2.5);line(ink,1.4,-7,-68,-2,-66);line(ink,1.4,7,-68,2,-66);line(ink,1.6,-3,-57,3,-57);
+box(-12,-77,24,9,'#c0392b',4.5);line('#fff',1.2,-9,-74,9,-74);line('#fff',1.2,-4,-77,-4,-69);line('#fff',1.2,5,-77,5,-69);
+line(ink,6,10,-72,16,-64,14,-58);line('#c0392b',3.5,10,-72,16,-64,14,-58);
+g.restore()}
+function crowd(){for(let r=0;r<3;r++)for(let c=0;c<6-(r==1);c++)man(BD+12+c*35+(r==1?17:0),GY-44+r*22,r*7+c)}
+
+function item(k,x,y){if(k=='bag'){box(x-8,y-36,16,12,'#f4f1ea');box(x-18,y-30,36,30,'#9b6b43',6);text('ব্যাগ',x,y-15,12,'#fff')}
+else{box(x-18,y-28,36,28,'#fff');box(x-15,y-34,33,26,'#f2d479');text('ফাইল',x+2,y-21,11)}}
 function draw(){
 g.fillStyle=STAGES[stg][2];g.fillRect(0,0,W,H);
 g.fillStyle='#c9ddc4';for(let i=-1;i<W/220+2;i++){const x=i*220-(cam*.25)%220;g.beginPath();g.ellipse(x,GY,150,55,0,Math.PI,0);g.fill()}
@@ -87,24 +115,31 @@ g.fillStyle='#4b5563';g.fillRect(0,GY,W,H-GY);g.fillStyle='#a7c49f';g.fillRect(0
 g.fillStyle='#fff';for(let x=-(cam%80);x<W;x+=80)g.fillRect(x,GY+(H-GY)/2,40,4);
 g.save();g.translate(-cam,0);
 STAGES.forEach((s,i)=>{const x=i*LEN+260;g.fillStyle='#1f2933';g.fillRect(x-2,GY-95,4,95);box(x-58,GY-125,116,36,'#fff');text(s[0],x,GY-106,16)});
-// সীমান্ত গেট
-const open=state=='twist'?Math.min(1,tw):0;
-box(GATE,GY-190,22,190,'#2f7d5b');box(GATE+150,GY-190,22,190,'#2f7d5b');box(GATE-12,GY-222,196,40,'#fff',8);text('সীমান্ত গেট',GATE+86,GY-201,20);
-g.save();g.translate(GATE+22,GY-65);g.rotate(-open*1.2);for(let i=0;i<8;i++){g.fillStyle=i%2?'#fff':'#c0392b';g.fillRect(i*16,-6,16,12)}g.strokeRect(0,-6,128,12);g.restore();
+// দুই পাশের দুই গেট
+gate(GATE,100,'প্রবেশ গেট','#b7791f',state=='twist'?Math.min(1,tw*1.5):0);
+gate(BD,200,'বাংলাদেশ গেট','#006a4e',0);
+g.fillStyle='#888';g.fillRect(BD+100,GY-262,3,48);box(BD+103,GY-262,40,25,'#006a4e',1);g.fillStyle='#e0243a';g.beginPath();g.arc(BD+121,GY-250,7,0,7);g.fill();
+crowd();
 for(const o of obs){const x=o.x-o.w/2,y=GY-o.h;
 if(o.k=='cone'){g.beginPath();g.moveTo(o.x,y);g.lineTo(x+o.w,GY);g.lineTo(x,GY);g.closePath();g.fillStyle='#e8833a';g.fill();g.lineWidth=2;g.strokeStyle='#1f2933';g.stroke();g.fillStyle='#fff';g.fillRect(o.x-9,y+19,18,6)}
-else if(o.k=='bag'){box(o.x-8,y-8,16,12,'#f4f1ea');box(x,y,o.w,o.h,'#9b6b43',6);text('ব্যাগ',o.x,GY-o.h/2,12,'#fff')}
-else if(o.k=='file'){box(x,y+6,o.w,o.h-6,'#fff');box(x+3,y,o.w-3,o.h-8,'#f2d479');text('ফাইল',o.x+1,y+11,11)}
+else if(o.k=='tyre'){const a=o.x/21;g.lineWidth=2;g.strokeStyle='#1f2933';g.fillStyle='#374151';g.beginPath();g.arc(o.x,GY-21,21,0,7);g.fill();g.stroke();g.fillStyle='#d1d5db';g.beginPath();g.arc(o.x,GY-21,9,0,7);g.fill();g.stroke();line('#1f2933',2,o.x-9*Math.cos(a),GY-21-9*Math.sin(a),o.x+9*Math.cos(a),GY-21+9*Math.sin(a))}
 else{box(x+6,y,6,o.h,'#888');box(x+o.w-12,y,6,o.h,'#888');box(x,y+6,o.w,18,'#c0392b');text('থামুন',o.x,y+16,12,'#fff')}}
+for(const c of items)if(!c.got)item(c.k,c.x,GY-c.y);
 // চরিত্র: অপরিবর্তিত কার্টুন ছবি + ছোট পা
-if(p.inv<=0||Math.floor(p.inv*10)%2){const fy=GY-p.y,moving=(state=='play'&&keys.left!=keys.right)||tw>3.6,sw=moving&&!p.y?Math.sin(performance.now()/70)*9:0;
+if(p.inv<=0||Math.floor(p.inv*10)%2){const fy=GY-p.y,moving=(state=='play'&&keys.left!=keys.right)||(state=='twist'&&(tw<1.8||tw>5.4)),sw=moving&&!p.y?Math.sin(performance.now()/70)*9:0;
 g.strokeStyle='#1f2933';g.lineWidth=6;g.lineCap='round';g.beginPath();g.moveTo(p.x-12,fy-24);g.lineTo(p.x-12+sw,fy-3);g.moveTo(p.x+12,fy-24);g.lineTo(p.x+12-sw,fy-3);g.stroke();g.lineCap='butt';
-const h=112,w=h*(face.width/face.height||.8);if(face.complete)g.drawImage(face,p.x-w/2,fy-h-18,w,h)}
+const shake=state=='twist'&&tw>1.9&&tw<5.4?Math.sin(performance.now()/28)*3:0;
+const h=112,w=h*(face.width/face.height||.8);if(face.complete)g.drawImage(face,p.x-w/2+shake,fy-h-18,w,h)}
+for(const f of fx){const q=Math.min(1,f.a*3),ix=f.x+(p.x-f.x)*q,iy=GY-f.y+(GY-p.y-65-(GY-f.y))*q;
+if(q<1){g.save();g.translate(ix,iy);g.scale(1-q,1-q);item(f.k,0,15);g.restore()}
+g.globalAlpha=1-f.a*f.a;text(f.k=='bag'?'ব্যাগ গোছানো হলো! +৫০':'কাগজ নেওয়া হলো! +৫০',p.x,GY-p.y-148-f.a*30,15,'#1d6b4f');g.globalAlpha=1}
 g.restore();
 if(state=='play'){box(W*.15,12,W*.7,8,'#fff');g.fillStyle='#c0392b';g.fillRect(W*.15+1,13,(W*.7-2)*Math.min(1,p.x/END),6);
 if(banner>0){box(W/2-130,34,260,58,'#fff',12);text('পর্যায় '+bn(stg+1)+': '+STAGES[stg][0],W/2,52,18,'#c0392b');text(STAGES[stg][1],W/2,76,15)}}
-if(state=='twist'){const m=tw<1.4?['গেট খুলছে…','আর মাত্র কয়েক পা!']:tw<3.6?['📢 ব্রেকিং নিউজ!','যাত্রা স্থগিত • নতুন তারিখ: শীঘ্রই']:['ইউ-টার্ন! 🔙','আসবে আসবে… আসবে না!'];
-box(W/2-150,30,300,66,tw>1.4?'#ffe9a8':'#fff',12);text(m[0],W/2,51,21,'#c0392b');text(m[1],W/2,77,15)}
+if(state=='twist'&&tw>1.9){const m=tw<3?['ওরে বাবা! 😨','এত লাঠি!']:tw<5.4?['যাবো কি যাবো না…','যাবো কি যাবো না?']:['না বাবা, যাবো না!','পালাই… 🏃'];
+const hx=p.x-cam,bx=Math.max(105,Math.min(W-105,hx)),by=Math.max(8,GY-p.y-220),tx=Math.max(20,Math.min(W-20,hx));
+g.beginPath();g.moveTo(tx-10,by+60);g.lineTo(tx,by+82);g.lineTo(tx+12,by+60);g.fillStyle='#fff';g.fill();g.stroke();
+box(bx-100,by,200,62,'#fff',20);g.fillStyle='#fff';g.fillRect(tx-8,by+57,18,4);text(m[0],bx,by+20,18,'#c0392b');text(m[1],bx,by+43,17,'#c0392b')}
 $('date').textContent=STAGES[stg][0];$('lives').textContent='❤️'.repeat(lives);$('score').textContent=bn(score);$('dist').textContent=bn(far/10)+' মি'}
 
 function loop(now){const dt=Math.min(.033,(now-last)/1000||0);last=now;update(dt);draw();requestAnimationFrame(loop)}
