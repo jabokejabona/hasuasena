@@ -44,7 +44,7 @@ const face=new Image();face.src=IMG;
 const bn=n=>String(Math.floor(n)).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 const LEN=1700,END=LEN*4,GATE=END+120,BD=GATE+205,FONT=' "Hind Siliguri","Noto Sans Bengali",sans-serif';
 const STAGES=[['২৫ ডিসেম্বর','“আসছি” ঘোষণা!','#e8f1f4'],['২৬ ডিসেম্বর','ব্যাগ গোছানো চলছে','#f3eee2'],['২৭ ডিসেম্বর','সীমান্ত আর দূরে নয়','#f4e8e2'],['২৮ ডিসেম্বর','আজই সেই দিন?','#e9e7f2']];
-let W,H,S,GY,state='menu',p,obs,cam,stg,score,best,lives,t,banner,far,cleared,tw,last=0,items,fx,bags=0,files=0;
+let W,H,S,GY,state='menu',p,obs,cam,stg,score,best,lives,t,banner,far,cleared,tw,last=0,items,fx,bags=0,files=0,hist=[];
 const keys={left:0,right:0};
 let top0=0;try{top0=+localStorage.getItem('asbe_best')||0}catch(e){}
 
@@ -57,7 +57,7 @@ const k=i%3==2?'tyre':(i+s)%2?'barrier':'cone';
 obs.push({x,k,w:k=='barrier'?52:38,h:k=='barrier'?62:k=='tyre'?42:50,v:k=='tyre'?55+s*22:s==3&&k=='cone'?45:0,done:0});
 const gap=335-s*22+(i*67%80);
 items.push({x:x+gap*.5,k:(i+s)%2?'file':'bag',y:i%3==1?90:0,got:0});x+=gap;i++}}}
-function reset(){p={x:60,y:0,vy:0,inv:0};cam=0;stg=0;score=0;lives=3;t=0;far=60;cleared=0;tw=0;bags=0;files=0;keys.left=keys.right=0;makeObs();banner=2.2}
+function reset(){p={x:60,y:0,vy:0,inv:0};cam=0;stg=0;score=0;lives=3;t=0;far=60;cleared=0;tw=0;hist=[];bags=0;files=0;keys.left=keys.right=0;makeObs();banner=2.2}
 function start(){reset();state='play';$('screen').hidden=true}
 function show(html){$('card').innerHTML=html;$('screen').hidden=false}
 function menu(){reset();state='menu';show(`<img src="${IMG}" alt="কার্টুন চরিত্র"><h1>আসবে আসবে,<br>আসবে না!</h1><p>বাধা টপকান, ব্যাগ-ফাইল গুছিয়ে সীমান্তে পৌঁছান। লাইফ মাত্র ৩টি!</p><p>কিবোর্ড: ← → চলুন, Space / ↑ লাফ<br>মোবাইল: নিচের বোতাম</p><button class="main" onclick="start()">খেলা শুরু</button><small>ব্যঙ্গাত্মক কাল্পনিক গেম${top0?' • সেরা স্কোর: '+bn(top0):''}</small>`)}
@@ -82,8 +82,9 @@ if(tw<1.8)p.x=END+(GATE+105-END)*tw/1.8;
 if(tw>5.4){p.x-=330*dt;if(p.y==0)p.vy=260}
 else if(tw>1.9&&tw<2&&p.y==0)p.vy=330;
 if(tw>7.8)finish(true)}
+hist.unshift(p.y);if(hist.length>60)hist.pop();
 for(const f of fx)f.a+=dt;fx=fx.filter(f=>f.a<1);
-const goal=state=='twist'&&tw<5.8?GATE+190-W/2:Math.max(0,p.x-W*.32);
+const goal=state=='twist'&&tw<5.8?GATE+190-W/2:Math.max(-120,p.x-W*.42);
 cam+=(goal-cam)*Math.min(1,dt*(state=='twist'?4:8))}
 
 function box(x,y,w,h,fill,r=4){g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h);g.fillStyle=fill;g.fill();g.lineWidth=2;g.strokeStyle='#1f2933';g.stroke()}
@@ -107,6 +108,18 @@ function crowd(){for(let r=0;r<3;r++)for(let c=0;c<6-(r==1);c++)man(BD+12+c*35+(
 
 function item(k,x,y){if(k=='bag'){box(x-8,y-36,16,12,'#f4f1ea');box(x-18,y-30,36,30,'#9b6b43',6);text('ব্যাগ',x,y-15,12,'#fff')}
 else{box(x-18,y-28,36,28,'#fff');box(x-15,y-34,33,26,'#f2d479');text('ফাইল',x+2,y-21,11)}}
+// পেছনের ৫ জন পুলিশ গার্ড (শুধু সাথে চলে; বাধায় আটকায় না)
+function guards(){const running=state=='play'?keys.left!=keys.right:state=='twist'&&(tw<1.8||tw>5.4);
+for(let i=4;i>=0;i--){const x=p.x-46-i*(state=='twist'?22:27),j=hist[(i+1)*5]||0,y=GY-j,
+s=running&&!j?Math.sin(performance.now()/75+i*1.9)*7:0,ink='#1f2933',navy='#2c3e66',shake=state=='twist'&&tw>1.9&&tw<5.4?Math.sin(performance.now()/30+i)*1.5:0;
+g.save();g.translate(x+shake,y);g.lineCap=g.lineJoin='round';
+line(ink,7,-5,-24,-6+s,-2);line(ink,7,5,-24,6-s,-2);
+box(-11,-52,22,30,navy,6);box(-11,-31,22,5,ink,1);box(2,-46,5,5,'#f2c94c',1);
+line(ink,7,-8,-46,-14-s/2,-30);line(ink,7,8,-46,14+s/2,-30);
+g.beginPath();g.arc(0,-63,10,0,7);g.fillStyle='#e0ac80';g.fill();g.lineWidth=1.6;g.strokeStyle=ink;g.stroke();
+g.fillStyle=ink;g.fillRect(-4,-64,2.5,2.5);g.fillRect(3,-64,2.5,2.5);line(ink,1.5,-3,-58,3,-58);
+box(-11,-79,22,10,navy,4);box(-13,-71,28,4,ink,2);box(-2,-77,5,5,'#f2c94c',2);
+g.restore()}}
 function draw(){
 g.fillStyle=STAGES[stg][2];g.fillRect(0,0,W,H);
 g.fillStyle='#c9ddc4';for(let i=-1;i<W/220+2;i++){const x=i*220-(cam*.25)%220;g.beginPath();g.ellipse(x,GY,150,55,0,Math.PI,0);g.fill()}
@@ -125,6 +138,7 @@ if(o.k=='cone'){g.beginPath();g.moveTo(o.x,y);g.lineTo(x+o.w,GY);g.lineTo(x,GY);
 else if(o.k=='tyre'){const a=o.x/21;g.lineWidth=2;g.strokeStyle='#1f2933';g.fillStyle='#374151';g.beginPath();g.arc(o.x,GY-21,21,0,7);g.fill();g.stroke();g.fillStyle='#d1d5db';g.beginPath();g.arc(o.x,GY-21,9,0,7);g.fill();g.stroke();line('#1f2933',2,o.x-9*Math.cos(a),GY-21-9*Math.sin(a),o.x+9*Math.cos(a),GY-21+9*Math.sin(a))}
 else{box(x+6,y,6,o.h,'#888');box(x+o.w-12,y,6,o.h,'#888');box(x,y+6,o.w,18,'#c0392b');text('থামুন',o.x,y+16,12,'#fff')}}
 for(const c of items)if(!c.got)item(c.k,c.x,GY-c.y);
+guards();
 // চরিত্র: অপরিবর্তিত কার্টুন ছবি + ছোট পা
 if(p.inv<=0||Math.floor(p.inv*10)%2){const fy=GY-p.y,moving=(state=='play'&&keys.left!=keys.right)||(state=='twist'&&(tw<1.8||tw>5.4)),sw=moving&&!p.y?Math.sin(performance.now()/70)*9:0;
 g.strokeStyle='#1f2933';g.lineWidth=6;g.lineCap='round';g.beginPath();g.moveTo(p.x-12,fy-24);g.lineTo(p.x-12+sw,fy-3);g.moveTo(p.x+12,fy-24);g.lineTo(p.x+12-sw,fy-3);g.stroke();g.lineCap='butt';
